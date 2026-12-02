@@ -1,5 +1,5 @@
-import { homedir } from "node:os";
-import { join } from "node:path";
+import { join, normalize } from "node:path";
+import { runtimeHomeDirectory } from "@/src/lib/config/runtime-home";
 
 import {
   readAgentSelection,
@@ -14,7 +14,7 @@ type CodexPathResolverOptions = {
 };
 
 function expandPath(p: string): string {
-  const home = homedir();
+  const home = runtimeHomeDirectory();
   return p
     .replace(/^\$HOME/, home)
     .replace(/^~/, home)
@@ -57,7 +57,7 @@ export async function loadAllRegistryAgents(): Promise<AgentDefinition[]> {
 }
 
 async function expandAgentDefinition(entry: Omit<AgentDefinition, "enabled">): Promise<AgentDefinition> {
-  const expandedSkillsPath = expandPath(entry.skillsPath);
+  const expandedSkillsPath = normalize(expandPath(entry.skillsPath));
   return {
     ...entry,
     enabled: false,

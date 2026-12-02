@@ -186,6 +186,7 @@ textarea {
 }
 .topbar-search {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: 8px;
   padding: 0 12px;
@@ -201,6 +202,7 @@ textarea {
   border-color: var(--accent);
 }
 .topbar-search input {
+  min-width: 0;
   border: 0;
   background: none;
   outline: none;
@@ -1865,6 +1867,17 @@ textarea {
   }
 }
 @media (max-width: 600px) {
+  .skill-search-toolbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    height: auto;
+    gap: 6px 8px;
+    padding-block: 8px;
+  }
+  .skill-search-toolbar .topbar-search {
+    grid-column: 1 / -1;
+    max-width: none;
+  }
   .file-panel {
     display: none;
   }

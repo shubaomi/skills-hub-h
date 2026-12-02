@@ -1,11 +1,12 @@
 import { spawn } from "node:child_process";
 import { mkdir, mkdtemp, readdir, rm, stat } from "node:fs/promises";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { Readable } from "node:stream";
 import { ReadableStream as NodeReadableStream } from "node:stream/web";
 
 import { deploySkill } from "@/src/lib/sync/link-skill";
+import { runtimeHomeDirectory } from "@/src/lib/config/runtime-home";
 import { SOURCE_SKILLS_DIR } from "@/src/lib/skills/scan-source-skills";
 import type { SyncMode } from "@/src/lib/config/settings-store";
 import type { AgentDefinition } from "@/src/types/agents";
@@ -217,11 +218,11 @@ export function classifySkillInstallSource(source: string): SkillInstallSourceKi
 
 function expandLocalPath(source: string): string {
   if (source === "~") {
-    return homedir();
+    return runtimeHomeDirectory();
   }
 
   if (source.startsWith("~/")) {
-    return join(homedir(), source.slice(2));
+    return join(runtimeHomeDirectory(), source.slice(2));
   }
 
   return resolve(source);

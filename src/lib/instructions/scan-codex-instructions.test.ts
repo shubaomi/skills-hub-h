@@ -1,12 +1,13 @@
 import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
 import { scanCodexInstructions } from "@/src/lib/instructions/scan-codex-instructions";
 
 const tempDirs: string[] = [];
+const fixtureRoot = resolve("tests/fixtures/instructions/codex-project");
 
 describe("scanCodexInstructions", () => {
   afterEach(async () => {
@@ -19,7 +20,7 @@ describe("scanCodexInstructions", () => {
 
   it("returns only codex root instruction files", async () => {
     const result = await scanCodexInstructions(
-      "/Users/liuxingqi/ai_lab/skills_hub/tests/fixtures/instructions/codex-project"
+      fixtureRoot
     );
 
     expect(result.assets.filter((asset) => asset.kind === "main")).toHaveLength(1);
@@ -31,10 +32,11 @@ describe("scanCodexInstructions", () => {
 
   it("keeps the main instruction in stable position", async () => {
     const result = await scanCodexInstructions(
-      "/Users/liuxingqi/ai_lab/skills_hub/tests/fixtures/instructions/codex-project"
+      fixtureRoot
     );
 
-    expect(result.assets[0]?.path.endsWith("/AGENTS.md")).toBe(true);
+    expect(result.assets[0]?.path).toBe(join(fixtureRoot, "AGENTS.md"));
+    expect(result.assets[0]?.exists).toBe(true);
     expect(result.assets).toHaveLength(1);
     expect(result.assets[0]?.priority).toBe(0);
   });

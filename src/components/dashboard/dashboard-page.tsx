@@ -3,6 +3,7 @@
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
   useTransition,
 } from "react";
@@ -74,6 +75,7 @@ export function DashboardPage({ model }: { model: SkillBoardModel }) {
   const { addToast } = useToast();
 
   const [searchQuery, setSearchQuery] = useState("");
+  const searchInput = useRef<HTMLInputElement>(null);
   const [filterMode, setFilterMode] = useState<FilterMode>("all");
   const [viewMode, setViewMode] = useState<ViewMode>("card");
   const [selectedSkill, setSelectedSkill] = useState<SkillBoardRow | null>(null);
@@ -102,6 +104,7 @@ export function DashboardPage({ model }: { model: SkillBoardModel }) {
 
   const rows = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const matchingCategories = model.categories.filter((category) => category.name.toLowerCase().includes(q));
     return model.rows.filter((row) => {
       if (selectedCategory === "__custom" && !row.isCustom) return false;
       if (selectedCategory === "__opensource" && row.isCustom) return false;
@@ -111,9 +114,18 @@ export function DashboardPage({ model }: { model: SkillBoardModel }) {
         return false;
       }
       if (!q) return true;
-      return `${row.name} ${row.description}`.toLowerCase().includes(q);
+      return `${row.name} ${row.description}`.toLowerCase().includes(q)
+        || matchingCategories.some((category) => row.categoryIds.includes(category.id));
     });
-  }, [model.rows, searchQuery, filterMode, selectedCategory]);
+  }, [model.rows, model.categories, searchQuery, filterMode, selectedCategory]);
+
+  const hasFilters = Boolean(searchQuery.trim() || selectedCategory || filterMode !== "all");
+  function clearFilters() {
+    setSearchQuery("");
+    setFilterMode("all");
+    setSelectedCategory(null);
+    searchInput.current?.focus();
+  }
 
   const filteredSkill = selectedSkill
     ? model.rows.find((r) => r.name === selectedSkill.name) ?? null
@@ -278,12 +290,14 @@ export function DashboardPage({ model }: { model: SkillBoardModel }) {
   return (
     <div className="main">
       {/* Top bar */}
-      <div className="topbar">
+      <div className="topbar skill-search-toolbar">
         <div className="topbar-search">
           <Search size={16} />
           <input
             type="text"
-            placeholder="搜索 Skill……"
+            ref={searchInput}
+            aria-label="搜索 Skill"
+            placeholder="搜索名称、说明或分类"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
@@ -320,7 +334,7 @@ export function DashboardPage({ model }: { model: SkillBoardModel }) {
             <div className="stat-label">连接 Agent</div>
             <div className="stat-value">{model.agents.length}</div>
             <div className="stat-change up">
-              <ArrowUp size={12} /> {model.agents.filter((a) => a.enabled).length} 个在线
+              <ArrowUp size={12} /> {model.agents.filter((a) => a.enabled).length} 个已启用
             </div>
           </div>
           <div className="stat-card">
@@ -367,7 +381,7 @@ export function DashboardPage({ model }: { model: SkillBoardModel }) {
             { key: "needs_sync" as const, label: "待同步", count: counts.needsSync },
             { key: "broken" as const, label: "异常", count: counts.broken },
           ]).map((f) => (
-            <div
+            <button type="button" aria-pressed={filterMode === f.key}
               key={f.key}
               className={"category-chip" + (filterMode === f.key ? " active" : "")}
               onClick={() => setFilterMode(f.key)}
@@ -376,7 +390,7 @@ export function DashboardPage({ model }: { model: SkillBoardModel }) {
               <span className="category-chip-count">
                 {f.count}
               </span>
-            </div>
+            </button>
           ))}
         </div>
 
@@ -392,21 +406,21 @@ export function DashboardPage({ model }: { model: SkillBoardModel }) {
           <div>
             <div className="section-title">所有 Skill</div>
             <div className="section-sub">
-              共 {rows.length} 个，管理已安装的 Skill
+              {hasFilters ? `匹配 ${rows.length} 个，共 ${model.rows.length} 个` : `共 ${model.rows.length} 个`}
             </div>
           </div>
           <div className="view-toggle">
             <button
               className={viewMode === "card" ? "active" : ""}
               onClick={() => setViewMode("card")}
-              title="卡片视图"
+              title="卡片视图" aria-pressed={viewMode === "card"}
             >
               {Icons.grid}
             </button>
             <button
               className={viewMode === "list" ? "active" : ""}
               onClick={() => setViewMode("list")}
-              title="列表视图"
+              title="列表视图" aria-pressed={viewMode === "list"}
             >
               {Icons.list}
             </button>
@@ -417,8 +431,8 @@ export function DashboardPage({ model }: { model: SkillBoardModel }) {
         {rows.length === 0 ? (
           <div className="empty-state">
             <Search size={40} />
-            <div className="empty-state-title">没有找到匹配的 Skill</div>
-            <div className="empty-state-desc">试试调整搜索关键词</div>
+            <div className="empty-state-title">{model.rows.length ? "没有找到匹配的 Skill" : "还没有 Skill"}</div>
+            {hasFilters && <button type="button" className="btn btn-soft" onClick={clearFilters}>清除全部筛选</button>}
           </div>
         ) : viewMode === "card" ? (
           <div className="skill-grid">
@@ -553,32 +567,32 @@ function CategoryFilterBar({
 }) {
   return (
     <div className="category-filter" style={{ marginTop: -12, marginBottom: 16 }}>
-      <div
+      <button type="button" aria-pressed={selectedCategory === null}
         className={"category-chip" + (selectedCategory === null ? " active" : "")}
         onClick={() => onCategoryChange(null)}
       >
         全部分类
-      </div>
-      <div
+      </button>
+      <button type="button" aria-pressed={selectedCategory === "__custom"}
         className={"category-chip" + (selectedCategory === "__custom" ? " active" : "")}
         onClick={() => onCategoryChange(selectedCategory === "__custom" ? null : "__custom")}
         style={selectedCategory === "__custom" ? { background: "var(--warm)", borderColor: "var(--warm)" } : undefined}
       >
         🏠 自研{" "}
         <span className="category-chip-count">{model.rows.filter((r) => r.isCustom).length}</span>
-      </div>
-      <div
+      </button>
+      <button type="button" aria-pressed={selectedCategory === "__opensource"}
         className={"category-chip" + (selectedCategory === "__opensource" ? " active" : "")}
         onClick={() => onCategoryChange(selectedCategory === "__opensource" ? null : "__opensource")}
         style={selectedCategory === "__opensource" ? { background: "var(--good)", borderColor: "var(--good)" } : undefined}
       >
         📖 开源{" "}
         <span className="category-chip-count">{model.rows.filter((r) => !r.isCustom).length}</span>
-      </div>
+      </button>
       {model.categories.map((cat) => {
         const count = model.rows.filter((r) => r.categoryIds.includes(cat.id)).length;
         return (
-          <div
+          <button type="button" aria-pressed={selectedCategory === cat.id}
             key={cat.id}
             className={"category-chip" + (selectedCategory === cat.id ? " active" : "")}
             onClick={() => onCategoryChange(selectedCategory === cat.id ? null : cat.id)}
@@ -586,7 +600,7 @@ function CategoryFilterBar({
           >
             {cat.icon} {cat.name}{" "}
             <span className="category-chip-count">{count}</span>
-          </div>
+          </button>
         );
       })}
     </div>

@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -71,7 +71,7 @@ describe("install skill source", () => {
 
     expect(skills).toEqual([
       {
-        name: source.split("/").at(-1),
+        name: basename(source),
         sourcePath: source,
         skillFilePath: join(source, "SKILL.md")
       }
@@ -90,7 +90,7 @@ describe("install skill source", () => {
       makeAgent("claude", agentB)
     ], sourceDir);
 
-    const skillName = source.split("/").at(-1);
+    const skillName = basename(source);
     expect(result.completed).toHaveLength(2);
     expect(result.skipped).toHaveLength(0);
     await expect(readFile(join(agentA, skillName!, "SKILL.md"), "utf8")).resolves.toBe(
